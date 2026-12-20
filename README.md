@@ -258,3 +258,65 @@ del X_y  # удаляем временную таблицу, чтобы не т�
 * **Утечка данных**
   * В таблице присутствует `paym_rec_for_tot_amt_fund` (фактические выплаты по займу), поэтому перед обучением скоринговой модели его нужно исключить[cite: 6, 9].
 
+# =====================================================================
+# Графики для 1.2: баланс классов, пропуски, топ-категории и аномалии
+# =====================================================================
+fig, axes = plt.subplots(2, 2, figsize=(15, 10))
+
+# 1. Баланс целевого признака y
+y_counts = y.value_counts().sort_index()
+sns.barplot(x=y_counts.index.astype(str), y=y_counts.values, ax=axes[0, 0])
+axes[0, 0].set_title("Баланс целевой переменной y")
+axes[0, 0].set_xlabel("Класс")
+axes[0, 0].set_ylabel("Число записей")
+for i, v in enumerate(y_counts.values):
+    axes[0, 0].text(i, v, f"{v:,} ({v/len(y)*100:.1f}%)", ha="center", va="bottom", fontsize=9)
+
+# 2. Топ-15 признаков по доле пропусков
+miss_top = (X.isna().mean() * 100).sort_values(ascending=False).head(15)
+sns.barplot(x=miss_top.values, y=miss_top.index, ax=axes[0, 1])
+axes[0, 1].set_title("Топ-15 признаков по доле пропусков (%)")
+axes[0, 1].set_xlabel("Доля пропусков, %")
+
+# 3. Распределение DTI (dept_paym_income_ratio) — видно аномалию < 0
+if "dept_paym_income_ratio" in X.columns:
+    sns.histplot(X["dept_paym_income_ratio"].dropna(), bins=60, ax=axes[1, 0])
+    axes[1, 0].axvline(0, color="red", linestyle="--", linewidth=1.2, label="Граница 0")
+    axes[1, 0].set_title("Распределение DTI до очистки (проверка < 0)")
+    axes[1, 0].legend()
+
+# 4. Топ-10 рейтингов grade
+if "grade" in X.columns:
+    grade_top = X["grade"].value_counts().head(10)
+    sns.barplot(x=grade_top.index.astype(str), y=grade_top.values, ax=axes[1, 1])
+    axes[1, 1].set_title("Топ-10 значений grade")
+    axes[1, 1].set_xlabel("grade")
+    axes[1, 1].set_ylabel("Количество")
+
+plt.tight_layout()
+plt.show()
+
+# =====================================================================
+# Графики для 1.4: до и после очистки аномалий и выбросов (на сэмпле)
+# =====================================================================
+sample_n = min(100_000, len(X_train), len(X_train_proc))
+tr_raw_s = X_train.sample(sample_n, random_state=RANDOM_STATE)
+tr_proc_s = X_train_proc.sample(sample_n, random_state=RANDOM_STATE)
+
+cols_to_compare = [c for c in ["dept_paym_income_ratio", "annual_income", "funded_amnt"] if c in tr_raw_s.columns and c in tr_proc_s.columns]
+if cols_to_compare:
+    fig, axes = plt.subplots(len(cols_to_compare), 2, figsize=(14, 4 * len(cols_to_compare)))
+    if len(cols_to_compare) == 1:
+        axes = np.array([axes])
+
+    for row_idx, col in enumerate(cols_to_compare):
+        sns.boxplot(x=tr_raw_s[col], ax=axes[row_idx, 0])
+        axes[row_idx, 0].set_title(f"{col} — ДО обработки")
+
+        sns.boxplot(x=tr_proc_s[col], ax=axes[row_idx, 1])
+        axes[row_idx, 1].set_title(f"{col} — ПОСЛЕ обработки")
+
+    plt.tight_layout()
+    plt.show()
+
+
