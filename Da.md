@@ -1,3 +1,57 @@
+# 1. Приветственный экран: данные и механизм модели
+if page == "О системе, данных и модели":
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Train строк", "1 604 732")
+    c2.metric("Test строк", "534 911")
+    c3.metric("Признаков", str(len(expected_features) if expected_features else 27))
+    if metrics_df is not None and not metrics_df.empty:
+        row = metrics_df.iloc[0]
+        c4.metric("Test ROC-AUC", f"{float(row.get('roc_auc', 0)):.4f}")
+    else:
+        c4.metric("Test ROC-AUC", "fallback")
+
+    st.markdown(
+        "- **Исходные данные:** предобработанные таблицы `train_prep.csv` и `test_prep.csv` (целевая переменная `y`, исключены признаки 5-го блока погашения для предотвращения утечки данных).\n"
+        "- **Механизм модели:** градиентный бустинг (`XGBClassifier` / лучшая модель из Модуля B, `RANDOM_STATE=67`), оценивающий вероятность кредитного риска; при пороге `0.5` требуется учитывать дисбаланс классов."
+    )
+
+    if cv_df is not None and {"model", "cv_roc_auc"}.issubset(cv_df.columns):
+        fig_cv = px.bar(
+            cv_df,
+            x="model",
+            y="cv_roc_auc",
+            text_auto=".4f",
+            title="CV ROC-AUC",
+            height=340,
+        )
+        fig_cv.update_yaxes(range=[0.65, 0.80])
+        st.plotly_chart(fig_cv, use_container_width=True)
+
+    if model is not None and test_sample is not None and "y" in test_sample.columns and expected_features:
+        X_eval = test_sample[expected_features].astype(np.float32)
+        y_eval = test_sample["y"].astype(int).to_numpy()
+        probs = model.predict_proba(X_eval)[:, 1]
+        preds = (probs >= threshold).astype(int)
+        m1, m2, m3 = st.columns(3)
+        m1.metric("ROC-AUC (sample)", f"{roc_auc_score(y_eval, probs):.4f}")
+        m2.metric("Balanced Acc", f"{balanced_accuracy_score(y_eval, preds):.4f}")
+        m3.metric("F1 (класс 1)", f"{f1_score(y_eval, preds, zero_division=0):.4f}")
+        cm = confusion_matrix(y_eval, preds, labels=[0, 1])
+        fig_cm = px.imshow(
+            cm,
+            text_auto=True,
+            x=["0", "1"],
+            y=["0", "1"],
+            title="Матрица ошибок",
+            height=360,
+        )
+        fig_cm.update_coloraxes(showscale=False)
+        st.plotly_chart(fig_cm, use_container_width=True)
+
+    if dep_df is not None:
+        st.dataframe(dep_df.head(15), use_container_width=True)
+
+
 # =====================================================================
 # МОДУЛЬ C — «Рекомендательная система кредитного риска»
 # Запуск: streamlit run app_credit_risk.py
