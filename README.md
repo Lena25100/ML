@@ -331,3 +331,14 @@ for ax, col in zip(axes, cols):
 
 plt.tight_layout()
 plt.show()
+
+fig, axes = plt.subplots(1, 2, figsize=(10, 4))
+
+for ax, col in zip(axes, ["annual_income", "total_credit_revolving_bal"]):
+    s = sample[col].dropna()
+    s = s[s > 0]  # для log-шкалы нужны строго положительные значения
+    ax.boxplot(np.log10(s), vert=True)
+    ax.set_title(f"log10({col})")
+
+plt.tight_layout()
+plt.show()
