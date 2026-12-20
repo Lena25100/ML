@@ -1,17 +1,17 @@
-from pathlib import Path
-import pandas as pd
+data = pd.read_csv('data.csv')
+labels = pd.read_csv('labels.csv')
 
-# 1. Ищем файлы в текущей папке (удобно, если не уверены, labels.csv или target.csv)
-data_dir = Path(".")
-target_file = "labels.csv" if (data_dir / "labels.csv").exists() else "target.csv"
-
-# 2. Загружаем
-X = pd.read_csv(data_dir / "dataset.csv")
-y_df = pd.read_csv(data_dir / target_file)
-
-# 3. Приводим таргет к 1D Series (если там 1 колонка — берём её, иначе 'target')
-y = y_df["target"] if "target" in y_df.columns else y_df.iloc[:, 0]
-
-print("X:", X.shape)
-print("y:", y.shape)
-X.head()
+print("data shape:", data.shape)
+print("labels shape:", labels.shape)
+print("\ndata columns:",
+data.columns.tolist())
+print("\nlabels columns:",
+labels.columns.tolist())
+print("\ndata head:")
+display(data.head())
+print("\nlabels head:")
+display(labels.head())
+print("\ndata info:")
+data.info()
+print("\nlabels info:")
+labels.info()
