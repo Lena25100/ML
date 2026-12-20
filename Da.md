@@ -1,3 +1,59 @@
+ROC-кривая xgb (AUC = 0.7519, на графике 0.75) подтверждает устойчивое ранжирование риска без просадки относительно кросс-валидации (0.7527), но при пороге 0.5 и дисбалансе классов модель почти не ловит дефолты (recall = 0.0054, F1 = 0.0108, balanced_accuracy = 0.5024). По CV ROC-AUC лидируют бустинги xgb (0.7527) и lgbm (0.7525), заметно опережая линейный бейзлайн logreg (0.7328).
+
+import matplotlib.pyplot as plt
+import pandas as pd
+import seaborn as sns
+
+# Используем результаты CV из cv_df (если уже посчитан в ноутбуке);
+# ниже задан fallback по значениям с экрана для всех 3 моделей.
+if "cv_df" in globals() and {"model", "cv_roc_auc"}.issubset(cv_df.columns):
+    comp_df = cv_df.copy()
+else:
+    comp_df = pd.DataFrame({
+        "model": ["xgb", "lgbm", "logreg"],
+        "cv_roc_auc": [0.752714, 0.752546, 0.732750],
+    })
+
+fig, axes = plt.subplots(1, 2, figsize=(13, 4.8))
+
+# 1. Сравнение всех моделей по CV ROC-AUC
+sns.barplot(data=comp_df, x="model", y="cv_roc_auc", ax=axes[0])
+axes[0].set_title("Сравнение моделей по CV ROC-AUC")
+axes[0].set_xlabel("Модель")
+axes[0].set_ylabel("CV ROC-AUC")
+axes[0].set_ylim(0.70, 0.78)
+for p in axes[0].patches:
+    axes[0].annotate(
+        f"{p.get_height():.4f}",
+        (p.get_x() + p.get_width() / 2, p.get_height()),
+        ha="center", va="bottom", fontsize=9,
+    )
+
+# 2. Тестовые метрики лучшей модели (xgb) на пороге 0.5
+xgb_test_df = pd.DataFrame({
+    "metric": ["ROC-AUC", "Balanced Acc", "Weighted Acc", "F1 (class 1)"],
+    "value": [0.75186, 0.502432, 0.502432, 0.010796],
+})
+sns.barplot(data=xgb_test_df, x="metric", y="value", ax=axes[1])
+axes[1].set_title("Метрики лучшей модели (xgb) на тесте")
+axes[1].set_xlabel("Метрика")
+axes[1].set_ylabel("Значение")
+axes[1].set_ylim(0, 0.85)
+for p in axes[1].patches:
+    axes[1].annotate(
+        f"{p.get_height():.3f}",
+        (p.get_x() + p.get_width() / 2, p.get_height()),
+        ha="center", va="bottom", fontsize=9,
+    )
+
+plt.tight_layout()
+if "ART_DIR" in globals():
+    plt.savefig(ART_DIR / "models_comparison.png", dpi=150)
+plt.show()
+
+
+
+
 from IPython.display import Markdown, display
 
 text = """
