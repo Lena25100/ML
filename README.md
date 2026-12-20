@@ -320,3 +320,14 @@ if cols_to_compare:
     plt.show()
 
 
+cols = ["funded_amnt", "interest_rate", "monthly_payment", "annual_income", "dept_paym_income_ratio"]
+sample = X[cols].sample(min(100_000, len(X)), random_state=RANDOM_STATE)
+
+fig, axes = plt.subplots(1, len(cols), figsize=(4 * len(cols), 5))
+
+for ax, col in zip(axes, cols):
+    ax.boxplot(sample[col].dropna(), vert=True, showfliers=True)
+    ax.set_title(col)
+
+plt.tight_layout()
+plt.show()
