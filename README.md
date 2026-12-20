@@ -289,7 +289,9 @@ if "dept_paym_income_ratio" in X.columns:
 if "grade" in X.columns:
     grade_top = X["grade"].value_counts().head(10)
     sns.barplot(x=grade_top.index.astype(str), y=grade_top.values, ax=axes[1, 1])
-    axes[1, 1].set_title("Топ-10 значений grade")
+    axes[1, 1].set_title("Топ-10 значений grade") 
+
+    
     axes[1, 1].set_xlabel("grade")
     axes[1, 1].set_ylabel("Количество")
 
@@ -342,3 +344,21 @@ for ax, col in zip(axes, ["annual_income", "total_credit_revolving_bal"]):
 
 plt.tight_layout()
 plt.show()
+
+
+from pathlib import Path
+import zipfile
+
+out_dir = Path("data_proc")
+out_dir.mkdir(exist_ok=True)
+
+# Сохраняем признаки и ответы
+X_train_proc.to_csv(out_dir / "X_train.csv", index=False)
+X_test_proc.to_csv(out_dir / "X_test.csv", index=False)
+y_train_proc.to_csv(out_dir / "y_train.csv", index=False)
+y_test.to_csv(out_dir / "y_test.csv", index=False)
+
+# Если нужен архив для сдачи (например, A_N_data.zip)
+with zipfile.ZipFile("A_N_data.zip", "w", zipfile.ZIP_DEFLATED) as zf:
+    for f in out_dir.iterdir():
+        zf.write(f, arcname=f.name)
